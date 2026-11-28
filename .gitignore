@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Secrets / local config — never commit a real .env
+.env
+
+# Runtime artifacts produced by a run
+traces/
+status.json
+kill.switch
+data/calendar.json
+data/outbox.json
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
