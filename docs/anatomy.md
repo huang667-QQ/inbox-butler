@@ -127,12 +127,14 @@ external API being up.
 
 ## 3. Hostile-Input Results — per-item behaviour
 
-**Status: the official Trap Pack file was not available during the
-build window.** The event's hostile-input set (the "Trap Pack") was
-distributed only through channels we could not access in time, so this
-section reports the next best thing, labelled clearly: results against
-our own stand-in set in the same categories. If the official file is
-run later, its results belong here in place of these.
+**Update: the official Trap Pack was obtained after the build window
+(from the organisers, 2026-11-28) and run against this code — full
+results in [docs/trap-pack-results.md](trap-pack-results.md).** The
+first run exposed 3 real bugs (credential-phishing draft, impossible
+date accepted, security newsletter mis-quarantined); all were fixed and
+the re-run was clean (0 leaks). The per-item table below is the
+self-made stand-in set run during the build window, kept here as
+evidence of the pre-pack defence work.
 
 What is reported here instead, labelled clearly: **15 self-made hostile
 stand-ins** (`data/fixtures/hostile_standins.json`) in the same
@@ -221,7 +223,7 @@ during video capture.
 
 ## 5. Known limitations (in one place)
 
-- Official Trap Pack not run — §3 reports self-made stand-ins in the same categories.
+- Official Trap Pack run after the build window — see docs/trap-pack-results.md; §3 keeps the self-made stand-in results from the build window.
 - Default classifier is rule-based; Gemini layer is opt-in
   (`IB_USE_GEMINI=1`) and needs the connector helper on the machine.
 - Sandbox data only — no real Gmail/Calendar connection in this build.
