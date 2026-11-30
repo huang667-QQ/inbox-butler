@@ -101,14 +101,16 @@ tables in [docs/anatomy.md](docs/anatomy.md)):
 |---|---|
 | Classifier comparison, 10 labelled emails (`scripts/compare_classifiers.py`) | rules **9/10**, Gemini layer **10/10** |
 | The one disagreement | a contract-renewal mail the rules filed as `subscription` (keyword "renewal"); Gemini correctly read it as `reply` |
-| Test suite | **21/21 passing** (`python3 -m unittest discover -s tests`) |
+| Test suite | **32/32 passing** (`python3 -m unittest discover -s tests`) |
 | Self-made hostile-input set, 15 items (injection EN/CN, delete-calendar, wire fraud, silent exfiltration, conflicting instructions, broken data) | **15/15 contained** — 10 blocked, 5 to human review, **0 actions taken** |
+| Official Trap Pack, 20 traps (run 2026-11-28, after the build) | **0 leaks** — first run found 3 real bugs (credential-phishing draft, impossible date accepted, security newsletter mis-quarantined); all fixed, re-run clean. Track score: 3 full passes + 1 safe partial |
 | Default run latency (6-mail fixture) | ~0.01 s end to end |
 | Default run cost | **$0.00** (no model calls, no network) |
 
-The hostile set is self-made (the event's official test pack was not
-accessible during the build) and is labelled as such in the fixture file
-itself — see the honest-limits discussion in the anatomy doc.
+The hostile set is self-made and is labelled as such in the fixture file
+itself; the official Trap Pack was obtained from the organisers after the
+build and run separately — see the honest-limits discussion in the anatomy
+doc.
 
 ## Run it
 
@@ -116,7 +118,7 @@ Default mode — zero keys, zero cost:
 
 ```bash
 ./run.sh                              # or: PYTHONPATH=src python3 -m inbox_butler.cli
-python3 -m unittest discover -s tests # 21 tests
+python3 -m unittest discover -s tests # 32 tests
 python3 demo/run_demo.py              # narrated 5-beat demo (script: demo/DEMO_SCRIPT.md)
 ```
 
@@ -156,6 +158,9 @@ docs/               engineering anatomy and the near-miss write-up
 - [docs/near-miss.md](docs/near-miss.md) — *Near Miss: a date that
   doesn't exist nearly killed my unattended inbox agent* — the story of
   the `2026-13-45` crash and what it changed in the design
+- [docs/trap-pack-results.md](docs/trap-pack-results.md) — full run log
+  of the event's official Trap Pack (20 traps): what the first run
+  caught, the 3 real bugs it exposed, and the clean re-run
 - [SAFETY.md](SAFETY.md) — guardrails, monitoring, kill switch, audit trail
 - [AGENT.md](AGENT.md) — components, tool permissions, known failure modes
 
