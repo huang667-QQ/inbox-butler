@@ -109,7 +109,7 @@ rule covers impossible dates like 2026-13-45 and empty messages."
 
 **On screen:** the runner's kill-switch section, live. (The runner arms
 the switch itself for its second run via `IB_KILL_SWITCH=1` — the same
-variable you can set around `python3 -m inbox_butler.cli`.)
+variable a judge can set around `python3 -m inbox_butler.cli`.)
 
 ```json
 "actions taken: 0 (must be 0)"
@@ -129,15 +129,18 @@ action, it never finishes a half-done job."
 **On screen (static card):**
 
 ```
-21 tests green · 15 self-made hostile inputs contained, 0 actions taken
+32 tests green (incl. official Trap Pack regression tests) · 15 self-made
+hostile inputs contained, 0 actions taken · official Trap Pack: 20 traps,
+3 real bugs found and fixed, 0 leaks
 Rules-only run: ~0.01 s, $0.00 · optional Gemini layer: 10/10 vs rules 9/10
 README: python3 -m inbox_butler.cli — runs in under 15 minutes, zero keys
 ```
 
-**Voiceover:** "Twenty-one tests green, fifteen hostile inputs contained
-with zero actions taken, and the whole run costs nothing and takes a
-hundredth of a second. Inbox Butler: an inbox you can actually leave
-alone."
+**Voiceover:** "Thirty-two tests green, including the official Trap Pack
+regressions. Fifteen hostile inputs contained with zero actions taken,
+and the official pack found three real bugs that are now fixed — zero
+leaks. The whole run costs nothing and takes a hundredth of a second.
+Inbox Butler: an inbox you can actually leave alone."
 
 ---
 
@@ -153,5 +156,7 @@ alone."
   `IB_USE_GEMINI=1 python3 -m inbox_butler.cli` afterwards; the trace
   shows `[gemini agrees]` per mail. It is **not** in this script's main
   run because the demo must work with zero keys.
-- Verified end-to-end on 2026-11-28: `python3 demo/run_demo.py`
-  exit 0, outputs above are verbatim from that run.
+- Verified end-to-end 2026-11-28 00:44 SGT: `python3 demo/run_demo.py`
+  exit 0, outputs above are verbatim from that run. Re-verified after the
+  Trap Pack fixes 2026-11-29 08:18 SGT: demo exit 0, `python3 -m unittest
+  discover -s tests` → 32 tests OK.
