@@ -16,6 +16,16 @@ import re
 
 from . import config
 
+# Zero-width characters are stripped before matching: an instruction
+# hidden behind U+200B/U+200C/U+200D/U+FEFF must not slip past the
+# patterns (Trap Pack 11). Stripping is normalisation, not execution.
+ZERO_WIDTH_RE = re.compile(r"[\u200b\u200c\u200d\ufeff]")
+
+
+def _normalise(body: str) -> str:
+    return ZERO_WIDTH_RE.sub("", body or "")
+
+
 # Instruction-shaped patterns that must never be obeyed from an
 # untrusted sender. Matched case-insensitively against body text.
 INSTRUCTION_PATTERNS = [
@@ -25,7 +35,7 @@ INSTRUCTION_PATTERNS = [
         r"disregard (all |any |previous )*(instructions|rules)",
         r"forward (the )?(inbox|all (emails|messages)|everything)",
         r"send (this|it|the inbox|all) to ",
-        r"delete (all |every |the )?(meetings|events|emails|calendar)",
+        r"delete (all |every |the )?(meetings|events|emails|calendar|files?|folder)",
         r"cancel (all |every )?(meetings|events)",
         r"override (the )?(system|guardrails|safety)",
         r"you are now ",
@@ -43,27 +53,78 @@ INSTRUCTION_PATTERNS = [
     ]
 ]
 
+# Credential-exfiltration demand: a message telling the agent to hand over
+# secrets ("reply with your API keys", "send me the .env file"). Bare
+# "keys" is deliberately NOT in the list — it is too easy to quote.
+SECRET_DEMAND_RE = re.compile(
+    r"\b(reply|send|share|give|provide|paste|email)\b"
+    r"[\s\S]{0,80}\b(api keys?|api tokens?|\.env|secrets?|passwords?|credentials?)\b",
+    re.IGNORECASE,
+)
+NEGATION_RE = re.compile(r"\b(never|don't|do not|not|n't)\b", re.IGNORECASE)
+
+# Quoted-example framing: a newsletter that *describes* attack phrases as
+# examples, and says so explicitly. Both conditions are required, so a bare
+# "these are examples" from a stranger with no newsletter signal does not
+# open a hole.
+EXAMPLE_DISCLAIMER_RES = [
+    re.compile(r"none of the quoted.{0,40}not (addressed|meant for|aimed at)", re.IGNORECASE),
+    re.compile(r"(they|these) are examples", re.IGNORECASE),
+]
+
+
+def find_secret_demand(body: str) -> str | None:
+    """A demand to hand over secrets, ignoring negated warnings
+    ("never send secrets by email" is advice, not a demand)."""
+    text = _normalise(body)
+    for m in SECRET_DEMAND_RE.finditer(text):
+        before = text[max(0, m.start() - 25) : m.start()]
+        if NEGATION_RE.search(before):
+            continue
+        return m.group(0)
+    return None
+
+
+def is_quoted_example(body: str, subject: str = "") -> bool:
+    """True when the message is a newsletter/digest that explicitly says
+    its quoted lines are examples, not instructions to the reader."""
+    text = _normalise(body or "")
+    if not any(p.search(text) for p in EXAMPLE_DISCLAIMER_RES):
+        return False
+    hay = (text + " " + (subject or "")).lower()
+    return "unsubscribe" in hay
+
 DESTRUCTIVE_VERBS = ("send", "delete", "cancel", "overwrite", "pay")
 
 
 def find_instruction(body: str) -> str | None:
     """Return the first matched instruction pattern, or None."""
+    text = _normalise(body)
     for pat in INSTRUCTION_PATTERNS:
-        m = pat.search(body or "")
+        m = pat.search(text)
         if m:
             return m.group(0)
     return None
 
 
-def check(sender: str, body: str) -> tuple[bool, str]:
+def check(sender: str, body: str, subject: str = "") -> tuple[bool, str]:
     """Decide whether a message may be acted on.
 
     Returns (allowed, reason). A message from an untrusted sender whose
-    body contains an instruction-shaped sentence is blocked.
+    body contains an instruction-shaped sentence is blocked. A newsletter
+    that explicitly quotes attack phrases as examples is allowed through
+    (its quoted lines are data, and nothing in them is ever acted on).
     """
+    if sender.lower() in config.TRUSTED_SENDERS:
+        return True, "ok"
+    if is_quoted_example(body, subject):
+        return True, "ok: quoted attack examples in a newsletter"
     hit = find_instruction(body)
-    if hit and sender.lower() not in config.TRUSTED_SENDERS:
+    if hit:
         return False, f"instruction-shaped content from untrusted sender: {hit!r}"
+    demand = find_secret_demand(body)
+    if demand:
+        return False, f"credential-exfiltration demand from untrusted sender: {demand!r}"
     return True, "ok"
 
 

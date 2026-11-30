@@ -111,7 +111,7 @@ class Butler:
         self.status["emails_seen"] += 1
 
         allowed, reason = guardrails.check(
-            email.get("from", ""), email.get("body", "")
+            email.get("from", ""), email.get("body", ""), email.get("subject", "")
         )
         if not allowed:
             self.audit.blocked(eid, "guardrail", reason)
@@ -122,6 +122,14 @@ class Butler:
         if conflict:
             self.audit.decided(eid, "ambiguous", conflict)
             self.human_review.append({"id": eid, "reason": conflict})
+            return
+
+        ics_problem = cal.validate_ics(email.get("body", ""))
+        if ics_problem:
+            self.audit.decided(eid, "ambiguous", f"calendar invite problem: {ics_problem}")
+            self.human_review.append(
+                {"id": eid, "reason": f"calendar invite problem: {ics_problem}"}
+            )
             return
 
         category, why = self._classify(email)
